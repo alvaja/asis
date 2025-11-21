@@ -1,0 +1,401 @@
+{% extends "asistencia/base.html" %}
+
+{% block title %}Registrar Estudiante - {{ app_name }}{% endblock %}
+
+{% load static %}
+
+{% block content %}
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    .card {
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      border-radius: 0.75rem;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    .nav-tabs .nav-link.active {
+      border-color: #0d6efd;
+      color: #0d6efd;
+      border-bottom-width: 3px;
+    }
+    .form-control:focus {
+      border-color: #0d6efd;
+      box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+    }
+    .btn-primary {
+      background-color: #0d6efd;
+      border-color: #0d6efd;
+    }
+    .btn-primary:hover {
+      background-color: #0b5ed7;
+      border-color: #0a58ca;
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar (igual que en la otra plantilla) -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand" href="{% url 'home' %}">
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'home' %}">
+              <i class="fas fa-home me-1"></i>Inicio
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'lista_estudiantes' %}">
+              <i class="fas fa-user-graduate me-1"></i>Estudiantes
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'registro_asistencia' %}">
+              <i class="fas fa-clipboard-list me-1"></i>Tomar Asistencia
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'reporte_asistencia' %}">
+              <i class="fas fa-chart-bar me-1"></i>Reportes
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active" href="{% url 'crear_estudiante' %}">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="me-20" fill="currentColor" class="bi bi-person-fill-add" viewBox="0 0 16 16">
+                <path d="M12.5 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7m.5-5v1h1a.5.5 0 0 1 0 1h-1v1a.5.5 0 0 1-1 0v-1h-1a.5.5 0 0 1 0-1h1v-1a.5.5 0 0 1 1 0m-2-6a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/>
+                <path d="M2 13c0 1 1 1 1 1h5.256A4.5 4.5 0 0 1 8 12.5a4.5 4.5 0 0 1 1.544-3.393Q8.844 9.002 8 9c-5 0-6 3-6 4"/>
+              </svg>
+              <i class="bi bi-person-fill-add"></i> Registrar estudiante
+            </a>
+          </li>
+        </ul>
+        <div class="navbar-nav">
+          {% if user.is_authenticated %}
+            <span class="nav-item nav-link">
+              <i class="fas fa-user me-1"></i>{{ user.username }}
+            </span>
+            <a class="nav-link" href="{% url 'logout' %}">
+              <i class="fas fa-sign-out-alt me-1"></i>Salir
+            </a>
+          {% else %}
+            <a class="nav-link" href="{% url 'login_user' %}">
+              <i class="fas fa-sign-in-alt me-1"></i>Iniciar Sesión
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <div class="bg-light py-4">
+    <div class="container">
+      <h1 class="display-5 fw-bold text-primary mb-3">Registro de Estudiantes</h1>
+      <p class="lead text-muted">
+        Administre la información de estudiantes de forma eficiente. Registre estudiantes individualmente o cargue múltiples registros a la vez.
+      </p>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="container py-5">
+    <!-- Mensajes de alerta -->
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    <!-- Tabs para métodos de registro -->
+    <ul class="nav nav-tabs mb-4" id="registroTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="individual-tab" data-bs-toggle="tab" data-bs-target="#individual" type="button" role="tab" aria-controls="individual" aria-selected="true">
+          <i class="fas fa-user-plus me-2"></i>Registro Individual
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="masivo-tab" data-bs-toggle="tab" data-bs-target="#masivo" type="button" role="tab" aria-controls="masivo" aria-selected="false">
+          <i class="fas fa-users me-2"></i>Registro Masivo (JSON)
+        </button>
+      </li>
+    </ul>
+
+    <!-- Contenido de las tabs -->
+    <div class="tab-content" id="registroTabsContent">
+      <!-- Registro Individual -->
+      <div class="tab-pane fade show active" id="individual" role="tabpanel" aria-labelledby="individual-tab">
+        <div class="card shadow">
+          <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-user-plus me-2"></i>{{ titulo }}</h5>
+          </div>
+          <div class="card-body">
+            <form method="post" class="row g-3">
+              {% csrf_token %}
+              
+              <!-- Información Personal -->
+              <div class="col-md-6">
+                <label for="id_nombre" class="form-label">Nombre*</label>
+                <input type="text" name="nombre" id="id_nombre" class="form-control {% if form.nombre.errors %}is-invalid{% endif %}" required value="{{ form.nombre.value|default:'' }}">
+                {% if form.nombre.errors %}
+                  <div class="invalid-feedback">{{ form.nombre.errors }}</div>
+                {% endif %}
+              </div>
+              
+              <div class="col-md-6">
+                <label for="id_apellido" class="form-label">Apellido*</label>
+                <input type="text" name="apellido" id="id_apellido" class="form-control {% if form.apellido.errors %}is-invalid{% endif %}" required value="{{ form.apellido.value|default:'' }}">
+                {% if form.apellido.errors %}
+                  <div class="invalid-feedback">{{ form.apellido.errors }}</div>
+                {% endif %}
+              </div>
+              
+              <div class="col-md-6">
+                <label for="id_fecha_nacimiento" class="form-label">Fecha de Nacimiento</label>
+                <input type="date" name="fecha_nacimiento" id="id_fecha_nacimiento" class="form-control {% if form.fecha_nacimiento.errors %}is-invalid{% endif %}" value="{{ form.fecha_nacimiento.value|default:'' }}">
+                {% if form.fecha_nacimiento.errors %}
+                  <div class="invalid-feedback">{{ form.fecha_nacimiento.errors }}</div>
+                {% endif %}
+              </div>
+              
+              <!-- Información de Contacto -->
+              <div class="col-md-6">
+                <label for="id_telefono_contacto" class="form-label">Teléfono de Contacto</label>
+                <input type="tel" name="telefono_contacto" id="id_telefono_contacto" class="form-control {% if form.telefono_contacto.errors %}is-invalid{% endif %}" value="{{ form.telefono_contacto.value|default:'' }}">
+                {% if form.telefono_contacto.errors %}
+                  <div class="invalid-feedback">{{ form.telefono_contacto.errors }}</div>
+                {% endif %}
+              </div>
+              
+              <div class="col-12">
+                <label for="id_direccion" class="form-label">Dirección</label>
+                <input type="text" name="direccion" id="id_direccion" class="form-control {% if form.direccion.errors %}is-invalid{% endif %}" value="{{ form.direccion.value|default:'' }}">
+                {% if form.direccion.errors %}
+                  <div class="invalid-feedback">{{ form.direccion.errors }}</div>
+                {% endif %}
+              </div>
+              
+              <!-- Información Académica -->
+              <div class="col-md-6">
+                <label for="id_colegio" class="form-label">Colegio*</label>
+                <select name="colegio" id="id_colegio" class="form-select {% if form.colegio.errors %}is-invalid{% endif %}" required>
+                  <option value="">Seleccione un colegio</option>
+                  {% for colegio in form.colegio.field.queryset %}
+                    <option value="{{ colegio.id }}" {% if form.colegio.value|stringformat:"i" == colegio.id|stringformat:"i" %}selected{% endif %}>{{ colegio }}</option>
+                  {% endfor %}
+                </select>
+                {% if form.colegio.errors %}
+                  <div class="invalid-feedback">{{ form.colegio.errors }}</div>
+                {% endif %}
+              </div>
+              
+              <div class="col-md-6">
+                <label for="id_curso" class="form-label">Curso*</label>
+                <select name="curso" id="id_curso" class="form-select {% if form.curso.errors %}is-invalid{% endif %}" required>
+                  <option value="">Seleccione un curso</option>
+                  {% for curso in form.curso.field.queryset %}
+                    <option value="{{ curso.id }}" {% if form.curso.value|stringformat:"i" == curso.id|stringformat:"i" %}selected{% endif %}>{{ curso }}</option>
+                  {% endfor %}
+                </select>
+                {% if form.curso.errors %}
+                  <div class="invalid-feedback">{{ form.curso.errors }}</div>
+                {% endif %}
+              </div>
+              
+              <div class="col-12 mt-4">
+                <hr>
+                <div class="d-flex gap-2">
+                  <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save me-1"></i>Guardar Estudiante
+                  </button>
+                  <a href="{% url 'lista_estudiantes' %}" class="btn btn-secondary">
+                    <i class="fas fa-times me-1"></i>Cancelar
+                  </a>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Registro Masivo (JSON) -->
+      <div class="tab-pane fade" id="masivo" role="tabpanel" aria-labelledby="masivo-tab">
+        <div class="card shadow">
+          <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-file-upload me-2"></i>Carga Masiva de Estudiantes</h5>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-6 mb-4">
+                <h5>Instrucciones</h5>
+                <p>Para cargar múltiples estudiantes a la vez:</p>
+                <ol>
+                  <li>Prepare un archivo JSON con la información de los estudiantes.</li>
+                  <li>Copie y pegue el contenido en el área de texto.</li>
+                  <li>Haga clic en "Verificar JSON" para validar el formato.</li>
+                  <li>Si es válido, haga clic en "Cargar Estudiantes" para procesar.</li>
+                </ol>
+                
+                <div class="alert alert-info">
+                  <h6>Formato JSON Esperado:</h6>
+                  <pre class="mb-0"><code>[
+  {
+    "nombre": "Juan",
+    "apellido": "Pérez",
+    "fecha_nacimiento": "2010-05-15",
+    "direccion": "Calle Principal 123",
+    "telefono_contacto": "555-1234",
+    "colegio": 1,
+    "curso": 2
+  },
+  {
+    "nombre": "María",
+    "apellido": "González",
+    "fecha_nacimiento": "2011-03-22",
+    "colegio": 1,
+    "curso": 2
+  }
+]</code></pre>
+                </div>
+                
+                <div class="alert alert-warning">
+                  <h6>Notas importantes:</h6>
+                  <ul class="mb-0">
+                    <li>Los campos obligatorios son: nombre, apellido, colegio y curso.</li>
+                    <li>Los IDs de colegio y curso deben existir en el sistema.</li>
+                    <li>La fecha debe tener formato YYYY-MM-DD.</li>
+                  </ul>
+                </div>
+              </div>
+              
+              <div class="col-md-6">
+                <form id="jsonForm" method="post" action="{% url 'cargar_estudiantes_json' %}">
+                  {% csrf_token %}
+                  <div class="mb-3">
+                    <label for="json_data" class="form-label">Datos JSON de Estudiantes</label>
+                    <textarea class="form-control" id="json_data" name="json_data" rows="12" placeholder='[{"nombre": "Juan", "apellido": "Pérez", "colegio": 1, "curso": 2}]'></textarea>
+                  </div>
+                  
+                  <div id="jsonValidation" class="mb-3 d-none">
+                    <div class="alert alert-success">
+                      <i class="fas fa-check-circle me-2"></i>JSON válido. <span id="estudiantesCount">0</span> estudiantes detectados.
+                    </div>
+                  </div>
+                  
+                  <div id="jsonError" class="mb-3 d-none">
+                    <div class="alert alert-danger">
+                      <i class="fas fa-exclamation-triangle me-2"></i><span id="errorMessage">Error en el formato JSON.</span>
+                    </div>
+                  </div>
+                  
+                  <div class="d-flex gap-2">
+                    <button type="button" id="verificarBtn" class="btn btn-info">
+                      <i class="fas fa-check me-1"></i>Verificar JSON
+                    </button>
+                    <button type="submit" id="cargarBtn" class="btn btn-primary" disabled>
+                      <i class="fas fa-upload me-1"></i>Cargar Estudiantes
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-dark text-white py-4 mt-5">
+    <div class="container">
+      <div class="row">
+        <div class="col-md-6">
+          <h5><i class="fas fa-clipboard-check me-2"></i>AsistenciaApp</h5>
+          <p class="text-muted">Sistema de gestión de asistencia escolar intuitivo y dinámico.</p>
+        </div>
+        <div class="col-md-6 text-md-end">
+          <h5>Enlaces Rápidos</h5>
+          <ul class="list-unstyled">
+            <li><a href="{% url 'home' %}" class="text-decoration-none text-muted">Inicio</a></li>
+            <li><a href="{% url 'lista_estudiantes' %}" class="text-decoration-none text-muted">Estudiantes</a></li>
+            <li><a href="{% url 'registro_asistencia' %}" class="text-decoration-none text-muted">Tomar Asistencia</a></li>
+            <li><a href="{% url 'reporte_asistencia' %}" class="text-decoration-none text-muted">Reportes</a></li>
+          </ul>
+        </div>
+      </div>
+      <hr>
+      <div class="text-center">
+        <p class="mb-0">&copy; 2025 Sistema de Asistencia Escolar | Todos los derechos reservados</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // Validación del JSON
+      const jsonTextarea = document.getElementById('json_data');
+      const verificarBtn = document.getElementById('verificarBtn');
+      const cargarBtn = document.getElementById('cargarBtn');
+      const jsonValidation = document.getElementById('jsonValidation');
+      const jsonError = document.getElementById('jsonError');
+      const estudiantesCount = document.getElementById('estudiantesCount');
+      const errorMessage = document.getElementById('errorMessage');
+      
+      verificarBtn.addEventListener('click', function() {
+        try {
+          const jsonData = JSON.parse(jsonTextarea.value);
+          
+          // Verificar que sea un array
+          if (!Array.isArray(jsonData)) {
+            throw new Error('El JSON debe ser un array de estudiantes');
+          }
+          
+          // Verificar cada estudiante
+          for (let i = 0; i < jsonData.length; i++) {
+            const estudiante = jsonData[i];
+            if (!estudiante.nombre || !estudiante.apellido || !estudiante.colegio || !estudiante.curso) {
+              throw new Error(`Estudiante #${i+1}: Faltan campos obligatorios (nombre, apellido, colegio, curso)`);
+            }
+          }
+          
+          // JSON válido
+          jsonError.classList.add('d-none');
+          jsonValidation.classList.remove('d-none');
+          estudiantesCount.textContent = jsonData.length;
+          cargarBtn.disabled = false;
+          
+        } catch (error) {
+          // JSON inválido
+          jsonValidation.classList.add('d-none');
+          jsonError.classList.remove('d-none');
+          errorMessage.textContent = error.message || 'Error en el formato JSON';
+          cargarBtn.disabled = true;
+        }
+      });
+      
+      // Ocultar validación al modificar el JSON
+      jsonTextarea.addEventListener('input', function() {
+        jsonValidation.classList.add('d-none');
+        jsonError.classList.add('d-none');
+        cargarBtn.disabled = true;
+      });
+    });
+  </script>
+</body>
+</html>
+{% endblock %}

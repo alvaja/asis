@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Mi Sistema de Asistencia{% endblock %}</title>
+    <!-- Aquí puedes incluir tus hojas de estilo (Bootstrap, etc.) -->
+</head>
+<body>
+    {% block non_auth_content %}
+    <!-- Contenido para usuarios no autenticados -->
+    {% endblock %}
+
+    {% block content %}
+    <!-- Contenido principal -->
+    {% endblock %}
+</body>
+</html>

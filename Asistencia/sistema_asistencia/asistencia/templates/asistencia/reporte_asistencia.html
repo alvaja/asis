@@ -1,0 +1,317 @@
+{% extends "asistencia/base.html" %}
+{% load static %}
+
+{% block title %}Reportes - {{ app_name }}{% endblock %}
+
+{% block content %}
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    .stat-card {
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      border-radius: 0.75rem;
+    }
+    .stat-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    .card-icon {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+    }
+    .chart-container {
+      height: 300px;
+      max-width: 100%;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+    <div class="container">
+      <a class="navbar-brand" href="{% url 'home' %}">
+        <i class="fas fa-clipboard-check me-2"></i>AsistenciaApp
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarNav">
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'home' %}">
+              <i class="fas fa-home me-1"></i>Inicio
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'lista_estudiantes' %}">
+              <i class="fas fa-user-graduate me-1"></i>Estudiantes
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="{% url 'registro_asistencia' %}">
+              <i class="fas fa-clipboard-list me-1"></i>Tomar Asistencia
+            </a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link active" href="{% url 'reporte_asistencia' %}">
+              <i class="fas fa-chart-bar me-1"></i>Reportes
+            </a>
+          </li>
+        </ul>
+        <div class="navbar-nav">
+          {% if user.is_authenticated %}
+            <span class="nav-item nav-link">
+              <i class="fas fa-user me-1"></i>{{ user.username }}
+            </span>
+            <a class="nav-link" href="{% url 'logout' %}">
+              <i class="fas fa-sign-out-alt me-1"></i>Salir
+            </a>
+          {% else %}
+            <a class="nav-link" href="{% url 'login_user' %}">
+              <i class="fas fa-sign-in-alt me-1"></i>Iniciar Sesión
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Contenido principal -->
+  <div class="container py-5">
+    <h2 class="text-center mb-5">Reportes de Asistencia</h2>
+    
+    <!-- Estadísticas Generales -->
+    <div class="row g-4">
+      <!-- Estudiantes -->
+      <div class="col-md-6 col-lg-3">
+        <div class="card h-100 border-0 shadow stat-card bg-gradient">
+          <div class="card-body text-center">
+            <div class="card-icon text-primary">
+              <i class="fas fa-user-graduate"></i>
+            </div>
+            <h5 class="card-title">Estudiantes</h5>
+            <h3 class="display-5 fw-bold text-primary mb-0">{{ total_estudiantes }}</h3>
+            <p class="text-muted small mt-2">Total de estudiantes</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Maestros -->
+      <div class="col-md-6 col-lg-3">
+        <div class="card h-100 border-0 shadow stat-card">
+          <div class="card-body text-center">
+            <div class="card-icon text-success">
+              <i class="fas fa-chalkboard-teacher"></i>
+            </div>
+            <h5 class="card-title">Maestros</h5>
+            <h3 class="display-5 fw-bold text-success mb-0">{{ total_maestros }}</h3>
+            <p class="text-muted small mt-2">Docentes registrados</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Registros -->
+      <div class="col-md-6 col-lg-3">
+        <div class="card h-100 border-0 shadow stat-card">
+          <div class="card-body text-center">
+            <div class="card-icon text-info">
+              <i class="fas fa-clipboard-check"></i>
+            </div>
+            <h5 class="card-title">Registros</h5>
+            <h3 class="display-5 fw-bold text-info mb-0">{{ total_asistencias }}</h3>
+            <p class="text-muted small mt-2">Asistencias registradas</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Tasa Semanal -->
+      <div class="col-md-6 col-lg-3">
+        <div class="card h-100 border-0 shadow stat-card">
+          <div class="card-body text-center">
+            <div class="card-icon text-warning">
+              <i class="fas fa-chart-pie"></i>
+            </div>
+            <h5 class="card-title">Asistencia Semanal</h5>
+            <h3 class="display-5 fw-bold text-warning mb-0">{{ tasa_semana }}%</h3>
+            <p class="text-muted small mt-2">Tasa de asistencia esta semana</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gráficos de Resumen y Tendencia -->
+    <div class="row mt-5 g-4">
+      <div class="col-md-6">
+        <div class="card shadow">
+          <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Resumen de Asistencia (Última Semana)</h5>
+          </div>
+          <div class="card-body">
+            <div class="chart-container">
+              <canvas id="asistenciaChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="col-md-6">
+        <div class="card shadow">
+          <div class="card-header bg-success text-white">
+            <h5 class="mb-0">Tendencia de Asistencia Diaria</h5>
+          </div>
+          <div class="card-body">
+            <div class="chart-container">
+              <canvas id="tendenciaChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Actividad Reciente -->
+    <div class="row mt-5">
+      <div class="col-12">
+        <div class="card shadow">
+          <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Actividad Reciente</h5>
+            <a href="#" class="btn btn-sm btn-light">Ver Todo</a>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-hover">
+                <thead class="table-light">
+                  <tr>
+                    <th>Fecha</th>
+                    <th>Estudiante</th>
+                    <th>Curso</th>
+                    <th>Observaciones</th>
+                    <th>Estado</th>
+                    <th>Maestro</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for asistencia in asistencias_semana %}
+                  <tr>
+                    <td>{{ asistencia.fecha }}</td>
+                    <td>{{ asistencia.estudiante.nombre }} {{ asistencia.estudiante.apellido }}</td>
+                    <td>{{ asistencia.estudiante.curso }}</td>
+                    <td>{{ asistencia.observacion|default:"Sin observaciones" }}</td>
+                    <td>
+                      {% if asistencia.estado == 'P' %}
+                        <span class="badge bg-success">Presente</span>
+                      {% elif asistencia.estado == 'A' %}
+                        <span class="badge bg-danger">Ausente</span>
+                      {% elif asistencia.estado == 'T' %}
+                        <span class="badge bg-warning text-dark">Tardanza</span>
+                      {% elif asistencia.estado == 'J' %}
+                        <span class="badge bg-info">Justificado</span>
+                      {% endif %}
+                    </td>
+                    <td>Prof. {{ asistencia.maestro.nombre|default:"N/A" }} {{ asistencia.maestro.apellido }}</td>
+                  </tr>
+                  {% empty %}
+                  <tr>
+                    <td colspan="5" class="text-center">No hay registros recientes.</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-dark text-white py-4 mt-5">
+    <div class="container">
+      <div class="row">
+        <div class="col-md-6">
+          <h5><i class="fas fa-clipboard-check me-2"></i>AsistenciaApp</h5>
+          <p class="text-muted">Sistema de gestión de asistencia escolar intuitivo y dinámico.</p>
+        </div>
+        <div class="col-md-6 text-md-end">
+          <h5>Enlaces Rápidos</h5>
+          <ul class="list-unstyled">
+            <li><a href="{% url 'home' %}" class="text-decoration-none text-muted">Inicio</a></li>
+            <li><a href="{% url 'lista_estudiantes' %}" class="text-decoration-none text-muted">Estudiantes</a></li>
+            <li><a href="{% url 'registro_asistencia' %}" class="text-decoration-none text-muted">Tomar Asistencia</a></li>
+            <li><a href="{% url 'reporte_asistencia' %}" class="text-decoration-none text-muted">Reportes</a></li>
+          </ul>
+        </div>
+      </div>
+      <hr>
+      <div class="text-center">
+        <p class="mb-0">&copy; 2025 Sistema de Asistencia Escolar | Todos los derechos reservados</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Scripts de Bootstrap y Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // Datos para el gráfico de resumen de asistencia (doughnut)
+      const ctxAsistencia = document.getElementById('asistenciaChart').getContext('2d');
+      const asistenciaChart = new Chart(ctxAsistencia, {
+        type: 'doughnut',
+        data: {
+          labels: ['Presentes', 'Ausentes', 'Tardanzas', 'Justificados'],
+          datasets: [{
+            data: [{{ presentes }}, {{ ausentes }}, {{ tardanzas }}, {{ justificados }}],
+            backgroundColor: [
+              'rgba(40, 167, 69, 0.8)',  // verde
+              'rgba(220, 53, 69, 0.8)',  // rojo
+              'rgba(255, 193, 7, 0.8)',  // amarillo
+              'rgba(23, 162, 184, 0.8)'  // celeste
+            ],
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+      
+      // Datos para el gráfico de tendencia (line)
+      const ctxTendencia = document.getElementById('tendenciaChart').getContext('2d');
+      const tendenciaChart = new Chart(ctxTendencia, {
+        type: 'line',
+        data: {
+          labels: {{ dias | safe }},  // Array de días (por ejemplo: ["Lunes", "Martes", ...])
+          datasets: [{
+            label: 'Tasa de Asistencia (%)',
+            data: {{ asistencia_diaria|safe }},  // Array de porcentajes diarios
+            fill: false,
+            backgroundColor: 'rgb(75, 192, 192)',
+            borderColor: 'rgb(75, 192, 192)',
+            tension: 0.1
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              suggestedMax: 100
+            }
+          }
+        }
+      });
+    });
+  </script>
+</body>
+{% endblock %}

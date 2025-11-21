@@ -1,0 +1,227 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}Registro de Asistencia{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+  <div class="card shadow">
+    <div class="card-header bg-primary text-white">
+      <h4 class="mb-0">
+        <i class="fas fa-clipboard-check me-2"></i>Registro de Asistencia
+      </h4>
+    </div>
+    <div class="card-body">
+      <!-- Formulario para filtrar (fecha, hora, grado, curso) -->
+      <form method="post">
+        {% csrf_token %}
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <label for="{{ form.fecha.id_for_label }}" class="form-label">Fecha</label>
+            {{ form.fecha|add_class:"form-control" }}
+          </div>
+          <div class="col-md-4">
+            <label for="{{ form.hora.id_for_label }}" class="form-label">Hora de clase</label>
+            {{ form.hora|add_class:"form-control" }}
+          </div>
+          <div class="col-md-4">
+            <label for="{{ form.curso.id_for_label }}" class="form-label">Curso</label>
+            {{ form.curso|add_class:"form-control" }}
+          </div>
+        </div>
+        
+        {% if not mostrar_estudiantes %}
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary">
+              <i class="fas fa-search me-2"></i>Buscar Estudiantes
+            </button>
+          </div>
+        {% endif %}
+      </form>
+
+      <!-- Si se seleccionó un curso, se muestran los estudiantes -->
+      {% if mostrar_estudiantes %}
+        <div class="mt-4">
+          <h5 class="mb-3">
+            Estudiantes de {{ curso }}
+          </h5>
+          
+          <!-- Botones "Todos Presentes" y "Seleccionar Estado" -->
+        <div class="table-responsive"></div>
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <button id="todosPresentes" class="btn btn-outline-success btn-sm me-2">
+                <i class="fas fa-check-circle me-1"></i>Todos Presentes
+              </button>
+              <div class="btn-group">
+                <button id="selector-estado" class="btn btn-outline-primary btn-sm dropdown-toggle" data-bs-toggle="dropdown">
+                  <i class="fas fa-tag me-1"></i>Seleccionar Estado
+                </button>
+                <ul class="dropdown-menu">
+                  <li>
+                    <a class="dropdown-item select-all-status" data-status="P" href="#">
+                      Presente
+                    </a>
+                  </li>
+                  <li>
+                    <a class="dropdown-item select-all-status" data-status="A" href="#">
+                      Ausente
+                    </a>
+                  </li>
+                  <li>
+                    <a class="dropdown-item select-all-status" data-status="T" href="#">
+                      Tardanza
+                    </a>
+                  </li>
+                  <li>
+                    <a class="dropdown-item select-all-status" data-status="J" href="#">
+                      Justificado
+                    </a>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Tabla de estudiantes -->
+           <div class="table-responsive">
+            <table class="table table-hover table-striped border w-100 align-middle text-center ">
+            <thead class="table-primary">
+              <tr>
+                <th>#</th>
+                <th>Estudiante</th>
+                <th class="text-center">Estado</th>
+                <th class="text-center">Observaciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for estudiante in estudiantes %}
+                <tr class="student-row" data-estudiante-id="{{ estudiante.id }}">
+                  <td>{{ forloop.counter }}</td>
+                  <td>{{ estudiante.apellido }}, {{ estudiante.nombre }}</td>
+                  
+                  <!-- Botones de estado (Presente, Ausente, Tardanza, Justificado) -->
+                  <td class="text-center">
+                    <div class="btn-group status-selector" data-estudiante-id="{{ estudiante.id }}">
+                      <button class="btn btn-sm btn-success status-badge me-2" data-status="P" title="Presente">Presente</button>
+                      <button class="btn btn-sm btn-danger status-badge me-2" data-status="A" title="Ausente">Ausente</button>
+                      <button class="btn btn-sm btn-warning status-badge me-2" data-status="T" title="Tardanza">Tardanza</button>
+                      <button class="btn btn-sm btn-info status-badge" data-status="J" title="Justificado">Justificado</button>
+                    </div>
+                  </td>
+                  
+                 
+          
+                  <!-- Nueva columna para Observaciones -->
+                  <td class="text-center">
+                    <input type="text" class="form-control observacion" data-student-id="{{ estudiante.id }}" placeholder="Observaciones">
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          </div>
+          
+          </div>
+
+          <!-- Form para enviar la asistencia seleccionada -->
+          <form id="asistenciaForm" method="post" action="{% url 'guardar_asistencia' %}">
+            {% csrf_token %}
+            <!-- Campos ocultos para enviar fecha, hora y datos de asistencia -->
+            <input type="hidden" name="fecha" value="{{ fecha|date:'Y-m-d' }}">
+            <input type="hidden" name="hora" value="{{ hora }}">
+            <input type="hidden" name="asistencia_data" id="asistenciaData">
+
+            <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-3">
+              <a href="{% url 'registro_asistencia' %}" class="btn btn-secondary">
+                <i class="fas fa-times me-1"></i>Cancelar
+              </a>
+              <button type="submit" class="btn btn-success" id="guardarAsistencia">
+                <i class="fas fa-save me-1"></i>Guardar Asistencia
+              </button>
+            </div>
+          </form>
+        </div>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Scripts de Bootstrap y lógica para estados -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const estadosEstudiantes = {};
+
+  // Inicializar para cada estudiante:
+  document.querySelectorAll('.student-row').forEach(row => {
+    const estId = row.dataset.estudianteId;
+    // Buscamos el input de observación dentro de la fila
+    const observacionInput = row.querySelector('.observacion');
+    // Asignamos un objeto con estado (por defecto "P") y observación (vacío o su valor actual)
+    estadosEstudiantes[estId] = {
+      estado: 'P',  
+      observacion: observacionInput ? observacionInput.value : ''
+    };
+  });
+
+  // Botones individuales de estado
+  document.querySelectorAll('.status-badge').forEach(badge => {
+    badge.addEventListener('click', function(e) {
+      e.preventDefault();
+      const status = this.dataset.status;
+      const row = this.closest('.student-row');
+      const estId = row.dataset.estudianteId;
+      // Actualizar solo el estado para el estudiante
+      estadosEstudiantes[estId].estado = status;
+      // Opcional: Actualiza la UI para resaltar el botón activo
+    });
+  });
+
+  // Manejar el cambio en el campo de observación para cada estudiante
+  document.querySelectorAll('.observacion').forEach(input => {
+    input.addEventListener('input', function() {
+      const estId = this.dataset.studentId;
+      estadosEstudiantes[estId].observacion = this.value;
+    });
+  });
+
+  // Al enviar el formulario, se convierte el objeto a JSON
+  const asistenciaForm = document.getElementById('asistenciaForm');
+  if (asistenciaForm) {
+    asistenciaForm.addEventListener('submit', function(e) {
+      const inputData = document.getElementById('asistenciaData');
+      inputData.value = JSON.stringify(estadosEstudiantes);
+    });
+  }
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+  // Seleccionar todos los grupos de botones de estado
+  document.querySelectorAll('.status-selector').forEach(function(group) {
+    group.querySelectorAll('.status-badge').forEach(function(button) {
+      button.addEventListener('click', function(e) {
+        // Si ya es el único visible, se reinicia para mostrar todos
+        let visibleButtons = Array.from(group.querySelectorAll('.status-badge'))
+                                  .filter(btn => btn.style.display !== "none");
+        if (visibleButtons.length === 1 && visibleButtons[0] === this) {
+          group.querySelectorAll('.status-badge').forEach(function(btn) {
+            btn.style.display = ""; // Mostrar todos
+          });
+        } else {
+          // Ocultar todos los botones excepto el clicado
+          group.querySelectorAll('.status-badge').forEach(function(btn) {
+            if (btn !== button) {
+              btn.style.display = "none";
+            }
+          });
+        }
+      });
+    });
+  });
+});
+
+</script>
+{% endblock %}

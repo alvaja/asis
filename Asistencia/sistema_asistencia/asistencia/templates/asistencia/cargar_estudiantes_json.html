@@ -1,0 +1,50 @@
+{% extends "asistencia/base.html" %}
+{% load static %}
+{% load widget_tweaks %}
+
+{% block title %}Cargar Estudiantes JSON - {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <h2 class="text-center mb-4">Cargar Estudiantes desde un Archivo JSON</h2>
+  <div class="card shadow">
+    <div class="card-header bg-info text-white">
+      <h5 class="mb-0">Subir Archivo JSON</h5>
+    </div>
+    <div class="card-body">
+      <form method="post" action="{% url 'cargar_estudiantes_json' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label for="id_json_file" class="form-label">Seleccionar Archivo JSON</label>
+          <input type="file" class="form-control" id="id_json_file" name="json_file" accept=".json" required>
+        </div>
+        <p class="text-muted small mb-3">
+          El archivo JSON debe contener una lista de estudiantes con los siguientes campos:
+          <strong>nombre, apellido, grado, curso</strong>. Ejemplo:
+          <pre class="bg-light p-2" style="white-space: pre-wrap;">
+[
+  {
+    "nombre": "Juan",
+    "apellido": "Pérez",
+    "grado": "6",
+    "curso": "6C"
+  },
+  {
+    "nombre": "María",
+    "apellido": "García",
+    "grado": "7",
+    "curso": "7A"
+  }
+]
+          </pre>
+        </p>
+        <div class="d-grid">
+          <button type="submit" class="btn btn-info text-white">
+            <i class="fas fa-upload me-1"></i>Cargar Estudiantes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
